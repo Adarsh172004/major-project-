@@ -1,0 +1,35 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local datasets and uploaded files
+uploads/
+dataset_images/
+
+# Local Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Model artifacts
+*.pkl
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.onnx
+*.joblib
+
+# Local development files
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local application databases
+/mindscan.db
+/database.db

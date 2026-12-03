@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Users &amp; Post Tracking — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">User Profiles &amp; Group Tracking</h1>
+    <p class="page-subtitle">Manage social media profiles, analyze their posts, and dynamically assign them to MoodFeed&trade; intervention groups.</p>
+  </div>
+  <a href="/feed" class="btn btn-secondary"><i class="fa-solid fa-heart-pulse"></i> View MoodFeed Clusters</a>
+</div>
+
+<div class="grid grid-main">
+  <!-- Left: User List -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-users"></i> Monitored Users</div>
+      <span class="badge badge-info" id="userCountBadge">0 users</span>
+    </div>
+    <div id="usersList" class="grid" style="gap: 0.85rem;">
+      <p class="text-muted text-sm">Loading users…</p>
+    </div>
+  </div>
+
+  <!-- Right: Add User + Analyze Post for User -->
+  <div class="grid" style="align-content: start;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-user-plus"></i> Add User Profile</div>
+      </div>
+      <form id="addUserForm">
+        <div class="mb-1">
+          <label for="uName">Display Name</label>
+          <input type="text" id="uName" placeholder="e.g. Aarav Sharma" required />
+        </div>
+        <div class="grid grid-2 mb-1" style="gap: 0.75rem;">
+          <div>
+            <label for="uHandle">Handle</label>
+            <input type="text" id="uHandle" placeholder="@aarav_s" />
+          </div>
+          <div>
+            <label for="uPlatform">Platform</label>
+            <select id="uPlatform">
+              <option value="Instagram">Instagram</option>
+              <option value="Twitter / X">Twitter / X</option>
+              <option value="Reddit">Reddit</option>
+              <option value="Facebook">Facebook</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label for="uColor">Avatar Color</label>
+          <select id="uColor">
+            <option value="#6366f1">Indigo</option>
+            <option value="#06b6d4">Cyan</option>
+            <option value="#10b981">Emerald</option>
+            <option value="#f97316">Orange</option>
+            <option value="#ec4899">Pink</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <i class="fa-solid fa-plus"></i> Create Profile
+        </button>
+      </form>
+      <div id="addUserAlert" class="alert mt-2 hidden"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-pen-to-square"></i> Analyze Post for User</div>
+      </div>
+      <form id="analyzeUserPostForm">
+        <div class="mb-1">
+          <label for="targetUser">Select User</label>
+          <select id="targetUser" required></select>
+        </div>
+        <div class="mb-2">
+          <label for="userPostText">Post Content</label>
+          <textarea id="userPostText" placeholder="Enter a post from this user to analyze and update their MoodFeed group…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" id="analyzeUserBtn" style="width: 100%;">
+          <i class="fa-solid fa-magnifying-glass-chart"></i> Analyze &amp; Update Group
+        </button>
+      </form>
+      <div id="analyzeUserResult" class="alert mt-2 hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- User Posts Modal -->
+<div class="modal-backdrop" id="postsModal">
+  <div class="modal">
+    <div class="card-header">
+      <div>
+        <div class="card-title" id="modalUserTitle">User Posts</div>
+        <div class="text-xs text-muted" id="modalUserMeta"></div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closePostsModal()">
+        <i class="fa-solid fa-xmark"></i> Close
+      </button>
+    </div>
+    <div id="modalFeedInfo" class="mb-2"></div>
+    <div id="modalPostsList" class="grid" style="gap: 0.7rem;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let usersCache = [];
+
+  async function loadUsers() {
+    const res = await fetch('/users/data');
+    const data = await res.json();
+    if (!data.success) return;
+    usersCache = data.users || [];
+
+    document.getElementById('userCountBadge').textContent = `${usersCache.length} users`;
+
+    const sel = document.getElementById('targetUser');
+    if (usersCache.length) {
+      sel.innerHTML = usersCache.map(u =>
+        `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.handle || u.platform)})</option>`
+      ).join('');
+    } else {
+      sel.innerHTML = '<option value="">Create a user first</option>';
+    }
+
+    const list = document.getElementById('usersList');
+    if (!usersCache.length) {
+      list.innerHTML = '<p class="text-muted text-sm">No users yet. Add a profile on the right to get started.</p>';
+      return;
+    }
+
+    list.innerHTML = usersCache.map(u => {
+      const initial = (u.name || '?')[0].toUpperCase();
+      return `
+        <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 1rem;">
+          <div class="flex justify-between items-center gap-1" style="flex-wrap: wrap;">
+            <div class="flex items-center gap-1">
+              <div style="width: 40px; height: 40px; border-radius: 10px; background: ${escapeHtml(u.avatar_color || '#6366f1')}; display: grid; place-items: center; font-weight: 700; color: #fff;">
+                ${escapeHtml(initial)}
+              </div>
+              <div>
+                <div style="font-weight: 600;">${escapeHtml(u.name)} <span class="text-xs text-muted">${escapeHtml(u.handle)}</span></div>
+                <div class="text-xs text-muted">${escapeHtml(u.platform)} &bull; ${u.post_count} posts &bull; Avg score: ${u.avg_confidence}%</div>
+              </div>
+            </div>
+            <span class="badge" style="background: ${u.feed_color}22; color: ${u.feed_color}; border-color: ${u.feed_color}55;">
+              <i class="fa-solid ${escapeHtml(u.feed_icon)}"></i> ${escapeHtml(u.feed_name)}
+            </span>
+          </div>
+          <div class="flex justify-between items-center mt-2 gap-1" style="flex-wrap: wrap;">
+            <span class="badge ${severityBadgeClass(u.severity_label)}">${escapeHtml(u.severity_label)}</span>
+            <div class="flex gap-1">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="viewUserPosts(${u.id})">
+                <i class="fa-solid fa-eye"></i> Posts
+              </button>
+              ${u.group_id >= 0 ? `<a href="/feed/simulate?group=${u.group_id}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-mobile-screen"></i> Feed</a>` : ''}
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeUser(${u.id})">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById('addUserAlert');
+    alertEl.classList.add('hidden');
+    const payload = {
+      name: document.getElementById('uName').value.trim(),
+      handle: document.getElementById('uHandle').value.trim(),
+      platform: document.getElementById('uPlatform').value,
+      avatar_color: document.getElementById('uColor').value,
+    };
+    const res = await fetch('/users/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('addUserForm').reset();
+      alertEl.className = 'alert alert-success mt-2';
+      alertEl.textContent = 'User profile created.';
+      alertEl.classList.remove('hidden');
+      loadUsers();
+    } else {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = data.message || 'Failed to add user.';
+      alertEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('analyzeUserPostForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById('analyzeUserResult');
+    const btn = document.getElementById('analyzeUserBtn');
+    alertEl.classList.add('hidden');
+
+    const user_id = Number(document.getElementById('targetUser').value);
+    const text = document.getElementById('userPostText').value.trim();
+    if (!user_id || !text) return;
+
+    btn.disabled = true;
+    try {
+      const res = await fetch('/users/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id, text })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Analysis failed');
+
+      const r = data.result;
+      alertEl.className = 'alert alert-success mt-2';
+      alertEl.innerHTML = `
+        <div>
+          <strong>${escapeHtml(r.prediction)}</strong> (${(r.confidence * 100).toFixed(1)}% &bull; ${escapeHtml(r.severity)})<br/>
+          Assigned MoodFeed: <strong>${escapeHtml(data.feed_name)}</strong>
+        </div>
+      `;
+      alertEl.classList.remove('hidden');
+      document.getElementById('userPostText').value = '';
+      loadUsers();
+    } catch (err) {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = err.message;
+      alertEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  async function viewUserPosts(uid) {
+    const res = await fetch(`/users/posts/${uid}`);
+    const data = await res.json();
+    if (!data.success) return;
+
+    const u = data.user;
+    const cfg = data.feed_config;
+    document.getElementById('modalUserTitle').textContent = `${u.name} (${u.handle || u.platform})`;
+    document.getElementById('modalUserMeta').textContent = `${u.post_count} posts • Severity: ${u.severity_label}`;
+    document.getElementById('modalFeedInfo').innerHTML = `
+      <div class="alert alert-info">
+        <i class="fa-solid ${escapeHtml(cfg.icon)}" style="margin-top: 2px;"></i>
+        <div><strong>${escapeHtml(cfg.name)}:</strong> ${escapeHtml(cfg.desc)}</div>
+      </div>
+    `;
+
+    const posts = data.posts || [];
+    const wrap = document.getElementById('modalPostsList');
+    if (!posts.length) {
+      wrap.innerHTML = '<p class="text-sm text-muted">No posts analyzed for this user yet.</p>';
+    } else {
+      wrap.innerHTML = posts.map(p => `
+        <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem;">
+          <div class="flex justify-between items-center mb-1">
+            <span class="badge ${p.prediction === 'Depressed' ? 'badge-danger' : 'badge-success'}">
+              ${escapeHtml(p.prediction)} (${((p.confidence || 0) * 100).toFixed(1)}%)
+            </span>
+            <span class="badge ${severityBadgeClass(p.severity)}">${escapeHtml(p.severity)}</span>
+          </div>
+          <p class="text-sm">${escapeHtml(p.text)}</p>
+          <div class="text-xs text-muted mt-1">${escapeHtml(p.timestamp)}</div>
+        </div>
+      `).join('');
+    }
+    document.getElementById('postsModal').classList.add('open');
+  }
+
+  function closePostsModal() {
+    document.getElementById('postsModal').classList.remove('open');
+  }
+
+  async function removeUser(uid) {
+    if (!confirm('Delete this user and all their posts?')) return;
+    const res = await fetch(`/users/delete/${uid}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) loadUsers();
+  }
+
+  loadUsers();
+</script>
+{% endblock %}

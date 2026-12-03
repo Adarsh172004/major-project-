@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MindScan AI{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Clinical Screening Dashboard</h1>
+    <p class="page-subtitle">Aggregated screening analytics, severity distribution, and 30-day detection trends.</p>
+  </div>
+  <a href="/" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Analysis</a>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="card stat-card">
+    <span class="stat-label">Total Screenings</span>
+    <span class="stat-value" id="kpiTotal">—</span>
+    <span class="stat-sub">Persisted in SQLite</span>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Depressed Flagged</span>
+    <span class="stat-value" id="kpiDep" style="color: var(--danger);">—</span>
+    <span class="stat-sub" id="kpiDepPct">— of total</span>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Not Depressed</span>
+    <span class="stat-value" id="kpiNotDep" style="color: var(--success);">—</span>
+    <span class="stat-sub">Healthy / Minimal baseline</span>
+  </div>
+  <div class="card stat-card">
+    <span class="stat-label">Avg Risk Score</span>
+    <span class="stat-value" id="kpiAvgConf" style="color: var(--accent);">—</span>
+    <span class="stat-sub">Across all predictions</span>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-layer-group"></i> Severity Distribution</div>
+    </div>
+    <div style="height: 270px; position: relative;">
+      <canvas id="severityChart"></canvas>
+    </div>
+    <div id="severityFallback" class="mt-2"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-chart-area"></i> 30-Day Screening Trend</div>
+    </div>
+    <div style="height: 270px; position: relative;">
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div id="trendEmpty" class="text-sm text-muted mt-2 hidden">No screenings recorded in the last 30 days.</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-microchip"></i> Active Text Model Snapshot</div>
+    <a href="/evaluation" class="btn btn-secondary btn-sm">Full Evaluation &rarr;</a>
+  </div>
+  <div id="modelSnapshot" class="text-sm text-muted">Loading model metadata…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let sevChart = null;
+  let trChart = null;
+  let lastDashboardStats = null;
+
+  function renderCharts() {
+    if (!lastDashboardStats || !window.Chart) return;
+    const s = lastDashboardStats;
+    const cs = getComputedStyle(document.documentElement);
+    const tickColor = cs.getPropertyValue('--chart-tick').trim() || '#4b655f';
+    const gridColor = cs.getPropertyValue('--chart-grid').trim() || 'rgba(15,41,34,0.08)';
+    const textColor = cs.getPropertyValue('--text').trim() || '#102a24';
+
+    const order = ['Minimal Risk', 'Low Risk', 'Moderate Risk', 'High Risk', 'Severe Risk'];
+    const colors = ['#059669', '#d97706', '#ea580c', '#dc2626', '#9f1239'];
+    const dist = s.severity_dist || {};
+    const counts = order.map(k => dist[k] || 0);
+
+    if (sevChart) sevChart.destroy();
+    sevChart = new Chart(document.getElementById('severityChart'), {
+      type: 'bar',
+      data: {
+        labels: order,
+        datasets: [{
+          label: 'Screenings',
+          data: counts,
+          backgroundColor: colors,
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: tickColor }, grid: { display: false } },
+          y: { ticks: { color: tickColor }, grid: { color: gridColor } }
+        }
+      }
+    });
+
+    const trend = s.trend || [];
+    if (!trend.length) {
+      document.getElementById('trendEmpty').classList.remove('hidden');
+    } else {
+      document.getElementById('trendEmpty').classList.add('hidden');
+      if (trChart) trChart.destroy();
+      trChart = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels: trend.map(t => t.date),
+          datasets: [
+            {
+              label: 'Total',
+              data: trend.map(t => t.total),
+              borderColor: '#0d9488',
+              backgroundColor: 'rgba(13,148,136,0.16)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Depressed',
+              data: trend.map(t => t.depressed),
+              borderColor: '#dc2626',
+              backgroundColor: 'rgba(220,38,38,0.14)',
+              fill: true,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor } } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { ticks: { color: tickColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+  }
+
+  window.addEventListener('themechange', renderCharts);
+
+  async function loadDashboard() {
+    const res = await fetch('/dashboard/data');
+    const data = await res.json();
+    if (!data.success) return;
+    const s = data.stats;
+    lastDashboardStats = s;
+
+    document.getElementById('kpiTotal').textContent = (s.total || 0).toLocaleString();
+    document.getElementById('kpiDep').textContent = (s.depressed || 0).toLocaleString();
+    document.getElementById('kpiDepPct').textContent = `${s.depressed_pct || 0}% of total`;
+    document.getElementById('kpiNotDep').textContent = (s.not_depressed || 0).toLocaleString();
+    document.getElementById('kpiAvgConf').textContent = `${s.avg_confidence || 0}%`;
+
+    const order = ['Minimal Risk', 'Low Risk', 'Moderate Risk', 'High Risk', 'Severe Risk'];
+    const dist = s.severity_dist || {};
+    const counts = order.map(k => dist[k] || 0);
+
+    if (window.Chart) {
+      renderCharts();
+    } else {
+      document.getElementById('severityFallback').innerHTML = order.map((k, i) =>
+        `<div class="flex justify-between text-sm mb-1"><span>${k}</span><strong>${counts[i]}</strong></div>`
+      ).join('');
+    }
+
+    const snap = document.getElementById('modelSnapshot');
+    if (s.model_info) {
+      const bm = s.model_info.best_model;
+      const m = s.model_info.comparison?.[bm] || {};
+      const ds = s.model_info.dataset || {};
+      snap.innerHTML = `
+        <div class="grid grid-4">
+          <div><div class="text-xs text-muted">Best Model</div><strong>${escapeHtml(bm)}</strong></div>
+          <div><div class="text-xs text-muted">Accuracy</div><strong>${((m.accuracy || 0) * 100).toFixed(2)}%</strong></div>
+          <div><div class="text-xs text-muted">F1-Score</div><strong>${((m.f1 || 0) * 100).toFixed(2)}%</strong></div>
+          <div><div class="text-xs text-muted">Training Samples</div><strong>${(ds.total || 0).toLocaleString()}</strong></div>
+        </div>
+      `;
+    } else {
+      snap.textContent = 'No trained text model metadata found yet. Train a model on the Analyze page.';
+    }
+  }
+
+  loadDashboard();
+</script>
+{% endblock %}

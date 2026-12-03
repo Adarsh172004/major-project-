@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Batch CSV — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Batch CSV Screening</h1>
+    <p class="page-subtitle">Upload a CSV with a text column (<code>text</code>, <code>tweet</code>, <code>post</code>, <code>statement</code>, or <code>content</code>) to screen rows in bulk.</p>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="flex gap-2 items-center" style="flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 260px;">
+      <label for="batchFile">Select CSV File</label>
+      <input type="file" id="batchFile" accept=".csv" />
+    </div>
+    <div style="align-self: flex-end;">
+      <button type="button" class="btn btn-primary" id="runBatchBtn">
+        <i class="fa-solid fa-bolt"></i> Analyze Batch
+      </button>
+    </div>
+  </div>
+  <div id="batchAlert" class="alert mt-2 hidden"></div>
+</div>
+
+<div id="batchResultsWrap" class="hidden">
+  <div class="grid grid-4 mb-2">
+    <div class="card stat-card">
+      <span class="stat-label">Rows Analyzed</span>
+      <span class="stat-value" id="bTotal">0</span>
+    </div>
+    <div class="card stat-card">
+      <span class="stat-label">Depressed</span>
+      <span class="stat-value" id="bDep" style="color: var(--danger);">0</span>
+    </div>
+    <div class="card stat-card">
+      <span class="stat-label">Not Depressed</span>
+      <span class="stat-value" id="bNotDep" style="color: var(--success);">0</span>
+    </div>
+    <div class="card stat-card">
+      <span class="stat-label">Depressed Rate</span>
+      <span class="stat-value" id="bPct" style="color: var(--accent);">0%</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><i class="fa-solid fa-table"></i> Batch Results</div>
+      <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">
+        <i class="fa-solid fa-download"></i> Export CSV
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Post Text</th>
+            <th>Prediction</th>
+            <th>Risk Score</th>
+            <th>Severity</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let batchResults = [];
+
+  document.getElementById('runBatchBtn').addEventListener('click', async () => {
+    const fileInput = document.getElementById('batchFile');
+    const alertEl = document.getElementById('batchAlert');
+    const btn = document.getElementById('runBatchBtn');
+    alertEl.classList.add('hidden');
+
+    if (!fileInput.files.length) {
+      alertEl.className = 'alert alert-warning mt-2';
+      alertEl.textContent = 'Please choose a CSV file first.';
+      alertEl.classList.remove('hidden');
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('file', fileInput.files[0]);
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing…';
+
+    try {
+      const res = await fetch('/batch/predict', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Batch prediction failed');
+      }
+
+      batchResults = data.results || [];
+      const s = data.summary || {};
+      document.getElementById('bTotal').textContent = (s.total || 0).toLocaleString();
+      document.getElementById('bDep').textContent = (s.depressed || 0).toLocaleString();
+      document.getElementById('bNotDep').textContent = (s.not_depressed || 0).toLocaleString();
+      document.getElementById('bPct').textContent = (s.depressed_pct || 0) + '%';
+
+      const tbody = document.getElementById('batchTableBody');
+      tbody.innerHTML = batchResults.map((r, idx) => `
+        <tr>
+          <td class="text-muted">${idx + 1}</td>
+          <td style="max-width: 460px;">${escapeHtml(r.text)}</td>
+          <td>
+            <span class="badge ${r.prediction === 'Depressed' ? 'badge-danger' : 'badge-success'}">${escapeHtml(r.prediction)}</span>
+          </td>
+          <td><strong>${r.confidence}%</strong></td>
+          <td><span class="badge ${severityBadgeClass(r.severity)}">${escapeHtml(r.severity)}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('batchResultsWrap').classList.remove('hidden');
+      alertEl.className = 'alert alert-success mt-2';
+      alertEl.textContent = `Processed ${s.total} posts and saved results to history.`;
+      alertEl.classList.remove('hidden');
+    } catch (err) {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = err.message;
+      alertEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Analyze Batch';
+    }
+  });
+
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    if (!batchResults.length) return;
+    const rows = [['Index', 'Text', 'Prediction', 'Confidence_Pct', 'Severity']];
+    batchResults.forEach((r, i) => {
+      const safeText = '"' + String(r.text || '').replace(/"/g, '""') + '"';
+      rows.push([i + 1, safeText, r.prediction, r.confidence, r.severity]);
+    });
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mindscan_batch_results.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+</script>
+{% endblock %}

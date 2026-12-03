@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}MoodFeed Simulator — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">MoodFeed&trade; Mobile Simulator</h1>
+    <p class="page-subtitle">Preview the therapeutic reverse-feed experience delivered to users in each risk tier.</p>
+  </div>
+  <a href="/feed" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to MoodFeed</a>
+</div>
+
+<div class="card mb-2">
+  <div class="flex gap-1 items-center" style="flex-wrap: wrap;">
+    <span class="text-sm text-muted" style="margin-right: 0.4rem;">Select Risk Cluster:</span>
+    <button type="button" class="btn btn-secondary btn-sm group-btn" data-group="0" onclick="selectGroup(0)">0: Crisis Support</button>
+    <button type="button" class="btn btn-secondary btn-sm group-btn" data-group="1" onclick="selectGroup(1)">1: Mood Boost</button>
+    <button type="button" class="btn btn-secondary btn-sm group-btn" data-group="2" onclick="selectGroup(2)">2: Uplift Feed</button>
+    <button type="button" class="btn btn-secondary btn-sm group-btn" data-group="3" onclick="selectGroup(3)">3: Balanced Feed</button>
+    <button type="button" class="btn btn-secondary btn-sm group-btn" data-group="4" onclick="selectGroup(4)">4: Positive Continue</button>
+  </div>
+</div>
+
+<div style="display: flex; justify-content: center;">
+  <div style="width: 100%; max-width: 430px; background: var(--bg-subtle); border: 6px solid var(--phone-frame); border-radius: 34px; padding: 1rem; box-shadow: var(--shadow);">
+    <div style="width: 90px; height: 6px; background: var(--phone-frame); border-radius: 999px; margin: 0 auto 0.85rem;"></div>
+
+    <div class="flex justify-between items-center mb-2" style="padding: 0 0.25rem;">
+      <div class="flex items-center gap-1">
+        <i id="simIcon" class="fa-solid fa-sun" style="color: #f97316;"></i>
+        <strong id="simGroupName">Mood Boost</strong>
+      </div>
+      <span class="badge badge-info">MoodFeed&trade;</span>
+    </div>
+
+    <div id="simCards" class="grid" style="gap: 0.85rem; max-height: 620px; overflow-y: auto; padding-right: 2px;">
+      <p class="text-sm text-muted">Loading simulated feed…</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const params = new URLSearchParams(window.location.search);
+  let activeGroup = Number(params.get('group'));
+  if (Number.isNaN(activeGroup) || activeGroup < 0 || activeGroup > 4) activeGroup = 1;
+
+  async function selectGroup(gid) {
+    activeGroup = gid;
+    document.querySelectorAll('.group-btn').forEach(btn => {
+      const isSelected = Number(btn.dataset.group) === gid;
+      btn.className = 'btn btn-sm group-btn ' + (isSelected ? 'btn-primary' : 'btn-secondary');
+    });
+
+    const res = await fetch(`/feed/simulate/cards?group=${gid}`);
+    const data = await res.json();
+    if (!data.success) return;
+
+    const icon = document.getElementById('simIcon');
+    icon.className = `fa-solid ${data.group_icon || 'fa-sun'}`;
+    icon.style.color = data.group_color || '#6366f1';
+    document.getElementById('simGroupName').textContent = data.group_name || 'MoodFeed';
+
+    const wrap = document.getElementById('simCards');
+    wrap.innerHTML = (data.posts || []).map(p => `
+      <div style="background: var(--phone-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        <div class="flex justify-between items-center" style="padding: 0.7rem 0.85rem 0.45rem;">
+          <span class="text-xs" style="font-weight: 600; color: ${p.color};">
+            <i class="fa-solid ${escapeHtml(p.icon)}"></i> ${escapeHtml(p.label)}
+          </span>
+          <span class="badge badge-muted">${escapeHtml(p.tag)}</span>
+        </div>
+        ${p.img ? `<img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.label)}" style="width: 100%; height: 175px; object-fit: cover; display: block;" onerror="this.style.display='none'" />` : ''}
+        <div style="padding: 0.75rem 0.85rem; font-size: 0.88rem; white-space: pre-line;">${escapeHtml(p.content)}</div>
+      </div>
+    `).join('');
+  }
+
+  selectGroup(activeGroup);
+</script>
+{% endblock %}

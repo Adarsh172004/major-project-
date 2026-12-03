@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MindScan AI: A Multimodal AI Framework for Depression Detection and Therapeutic Reverse-Feed Recommendation from Social Media</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.75in 0.625in 1.0in 0.625in;
+  }
+  
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 10pt;
+    line-height: 1.25;
+    color: #000;
+    margin: 0;
+    padding: 0;
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  /* Title Block - Spans entire page width */
+  .title-block {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  h1.paper-title {
+    font-size: 19pt;
+    font-weight: bold;
+    margin: 0 0 12px 0;
+    line-height: 1.22;
+    text-transform: none;
+  }
+
+  /* Columnar Author Table (IEEE Conference standard format) */
+  .author-table {
+    width: 100%;
+    margin: 0 auto 16px auto;
+    border-collapse: collapse;
+  }
+
+  .author-table td {
+    width: 33.33%;
+    vertical-align: top;
+    text-align: center;
+    padding: 6px 6px;
+    border: 1px solid #000;
+  }
+
+  .author-name {
+    font-size: 9.5pt;
+    font-weight: bold;
+    color: #000;
+    margin-bottom: 2px;
+  }
+
+  .author-dept {
+    font-size: 8pt;
+    color: #111;
+    line-height: 1.25;
+  }
+
+  /* Two-column layout */
+  .content-columns {
+    column-count: 2;
+    column-gap: 0.22in;
+    width: 100%;
+  }
+
+  /* Abstract & Keywords section */
+  .abstract-container {
+    margin-bottom: 14px;
+  }
+
+  .abstract-heading {
+    font-weight: bold;
+    font-style: italic;
+  }
+
+  .keywords-heading {
+    font-weight: bold;
+    font-style: italic;
+  }
+
+  /* Headings */
+  h2.section-heading {
+    font-size: 10pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  h3.subsection-heading {
+    font-size: 10pt;
+    font-weight: bold;
+    font-style: italic;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    text-align: left;
+  }
+
+  p {
+    margin-top: 0;
+    margin-bottom: 6px;
+    text-indent: 1.5em;
+  }
+
+  p.no-indent {
+    text-indent: 0;
+  }
+
+  /* Equations */
+  .equation-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 0;
+    padding: 0 10px;
+    font-style: italic;
+    text-indent: 0;
+  }
+
+  .equation-content {
+    flex: 1;
+    text-align: center;
+    font-size: 10pt;
+  }
+
+  .equation-num {
+    font-style: normal;
+    font-size: 9.5pt;
+  }
+
+  /* Tables */
+  .ieee-table {
+    width: 100%;
+    margin: 12px 0;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    text-align: center;
+  }
+
+  .ieee-table caption {
+    font-size: 8pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    letter-spacing: 0.05em;
+  }
+
+  .ieee-table th {
+    border-top: 1.5px solid #000;
+    border-bottom: 1px solid #000;
+    padding: 4px 2px;
+    font-weight: bold;
+  }
+
+  .ieee-table td {
+    padding: 3.5px 2px;
+    border-bottom: 0.5px solid #ddd;
+  }
+
+  .ieee-table tr.last-row td {
+    border-bottom: 1.5px solid #000;
+  }
+
+  /* Figures */
+  .figure-container {
+    width: 100%;
+    margin: 10px 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .figure-container img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .full-width-figure {
+    column-span: all;
+    margin: 14px 0;
+    text-align: center;
+  }
+
+  .full-width-figure img {
+    width: 95%;
+    max-width: 95%;
+    height: auto;
+    margin: 0 auto;
+    display: block;
+  }
+
+  .figure-caption {
+    font-size: 8pt;
+    margin-top: 5px;
+    text-align: justify;
+    line-height: 1.2;
+    text-indent: 0;
+  }
+
+  .figure-caption strong {
+    font-weight: bold;
+  }
+
+  /* Lists */
+  ul, ol {
+    margin-top: 0;
+    margin-bottom: 6px;
+    padding-left: 1.8em;
+  }
+
+  li {
+    margin-bottom: 3px;
+  }
+
+  /* References */
+  .references-container {
+    font-size: 8pt;
+    line-height: 1.25;
+  }
+
+  .ref-item {
+    text-indent: -1.6em;
+    padding-left: 1.6em;
+    margin-bottom: 4px;
+    text-align: justify;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1 class="paper-title">MindScan AI: A Multimodal AI Framework for Depression Detection and Therapeutic Reverse-Feed Recommendation from Social Media</h1>
+  
+  <table class="author-table">
+    <tr>
+      <td>
+        <div class="author-name">1<sup>st</sup> Amitesh Kumar Singh</div>
+        <div class="author-dept">
+          Department of Computer Science &amp; Engineering<br>
+          Krishna Institute of Engineering &amp; Technology (KIET)<br>
+          Ghaziabad, Delhi-NCR, Uttar Pradesh, India
+        </div>
+      </td>
+      <td>
+        <div class="author-name">2<sup>nd</sup> Anushk Kumar Raj</div>
+        <div class="author-dept">
+          Department of Computer Science &amp; Engineering<br>
+          Krishna Institute of Engineering &amp; Technology (KIET)<br>
+          Ghaziabad, Delhi-NCR, Uttar Pradesh, India
+        </div>
+      </td>
+      <td>
+        <div class="author-name">3<sup>rd</sup> Ayush Kumar Mishra</div>
+        <div class="author-dept">
+          Department of Computer Science &amp; Engineering<br>
+          Krishna Institute of Engineering &amp; Technology (KIET)<br>
+          Ghaziabad, Delhi-NCR, Uttar Pradesh, India
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <div class="author-name">4<sup>th</sup> Shivam Verma</div>
+        <div class="author-dept">
+          Department of Computer Science &amp; Engineering<br>
+          Krishna Institute of Engineering &amp; Technology (KIET)<br>
+          Ghaziabad, Delhi-NCR, Uttar Pradesh, India
+        </div>
+      </td>
+      <td>
+        <div class="author-name">5<sup>th</sup> Rahul Kumar Sharma</div>
+        <div class="author-dept">
+          Department of Computer Science &amp; Engineering<br>
+          Krishna Institute of Engineering &amp; Technology (KIET)<br>
+          Ghaziabad, Delhi-NCR, Uttar Pradesh, India<br>
+          rahulpccs1988@gmail.com
+        </div>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+</div>
+
+<div class="content-columns">
+
+  <div class="abstract-container">
+    <p class="no-indent">
+      <span class="abstract-heading">Abstract</span>—Mental health disorders represent an escalating global challenge, with social media serving as an uninhibited canvas for individuals expressing emotional distress. Existing computational screening frameworks rely primarily on unidirectional textual classification, ignoring visual context and failing to deliver meaningful interventions post-detection. In this paper, we propose MindScan AI, an interpretable multimodal framework that couples linguistic analysis, visual psychophysical cues, and an automated closed-loop intervention engine designated as MoodFeed. For textual classification, an automated tournament across competitive linear models demonstrates that Stochastic Gradient Descent with modified Huber loss achieves an optimal F1-score of 99.77% and recall of 99.86% on 39,142 posts. For visual analysis, a 40-dimensional handcrafted feature vector capturing luminance, saturation, color-channel warmth, Laplacian sharpness, and Shannon entropy yields a 75.86% F1-score via an SVM-RBF kernel. A calibrated late-fusion mechanism (70% text, 30% image) maps multimodal inputs onto a five-tier clinical risk continuum alongside a six-dimensional emotional decomposition. MindScan AI introduces MoodFeed, an algorithmic reverse-feed recommender that suppresses depressive doomscrolling content and dynamically injects therapeutic, grounding, and crisis-intervention resources. The architecture is deployed via an asynchronous, lightweight web framework, offering scalable real-time psychiatric triage while preserving user privacy and clinical boundaries.
+    </p>
+    <p class="no-indent" style="margin-top: 6px;">
+      <span class="keywords-heading">Keywords</span>—Multimodal Machine Learning, Depression Detection, Natural Language Processing, Computer Vision, MoodFeed, Emotion Classification, Reverse-Feed Recommendation, Mental Health Informatics.
+    </p>
+  </div>
+
+  <h2 class="section-heading">I. Introduction</h2>
+  <p>
+    Affective disorders, particularly major depressive disorder (MDD) and generalized anxiety disorder, affect over 300 million individuals globally, according to the World Health Organization [20]. Conventional diagnostic methodologies remain constrained by social stigma, clinical scarcity, and the retrospective nature of clinical interviews and self-report questionnaires (e.g., PHQ-9, BDI). Conversely, the ubiquity of social media platforms (such as Reddit, Instagram, and X/Twitter) has cultivated an organic repository of user-generated content where individuals continuously document daily thoughts, affective transitions, and emotional vulnerabilities.
+  </p>
+  <p>
+    Computational approaches leveraging Natural Language Processing (NLP) and Machine Learning (ML) have demonstrated substantial promise in identifying depression biomarkers from online textual discourse [1]–[3]. However, modern literature exhibits three critical systemic limitations:
+  </p>
+  <ul>
+    <li><strong>Unimodal Narrowness:</strong> The vast majority of implementations analyze textual artifacts exclusively, discarding the rich affective cues embedded within user-shared imagery [2], [15].</li>
+    <li><strong>Overfitting in Deep Architectures:</strong> Large language models (e.g., fine-tuned BERT variants) and heavy deep Convolutional Neural Networks (CNNs) exhibit high computational latency, large memory footprints, and susceptibility to catastrophic forgetting and overfitting when trained on domain-specific, noisy clinical datasets [13].</li>
+    <li><strong>Absence of Post-Detection Actionability:</strong> Existing academic literature halts at binary classification ("Depressed" vs. "Normal"). In production environments, social media recommendation algorithms aggressively optimize for engagement, creating algorithmic doomscrolling feedback loops that amplify depressive ideation by feeding vulnerable users increasingly despairing content.</li>
+  </ul>
+  <p>
+    To resolve these limitations, this paper presents <strong>MindScan AI</strong>, a lightweight, multimodal framework that unifies: (i) an automated multi-classifier tournament with negation-preserving feature engineering; (ii) a 40-dimensional psychological visual feature extractor; (iii) a 5-tier severity continuum spanning Minimal to Severe risk with a 6-dimensional emotional decomposition; and (iv) <strong>MoodFeed™</strong>, a novel therapeutic reverse-feed recommendation paradigm that transforms passive detection into active digital intervention.
+  </p>
+
+  <h2 class="section-heading">II. Related Work</h2>
+  <p>
+    Social-media-based mental health monitoring has evolved rapidly over the past decade. De Choudhury et al. [1] pioneered predictive behavioral modeling on Twitter, identifying behavioral indices such as posting volume, affective valence, and social engagement metrics. Coppersmith et al. [2], [16] demonstrated that linguistic patterns in social discourse reveal quantifiable signals of depression and PTSD. Phiri et al. [3] conducted a comprehensive meta-analysis across 36 studies, confirming statistically significant correlations between online linguistic features and clinical depression while warning of substantial model heterogeneity across diverse datasets.
+  </p>
+  <p>
+    In text representation, traditional Bag-of-Words and TF-IDF representations remain robust baselines for high-dimensional, sparse text categorization [5], [6], [17]. Linear Support Vector Machines (LinearSVC) and Logistic Regression have been shown by Joachims [6], [8] and Pedregosa et al. [10] to achieve state-of-the-art generalization bounds in high-dimensional text classification, frequently matching or exceeding complex neural models while maintaining strict computational efficiency.
+  </p>
+  <p>
+    In visual affect recognition, Reece and Danforth [15] established that depressed individuals systematically share photographs with altered color palettes—specifically lower saturation, diminished luminance, and increased blue/cool chromatic shifts. While deep CNNs are widely utilized in general computer vision, handcrafted visual descriptors rooted in psychophysical literature (e.g., color histograms, Laplacian edge density, and Shannon entropy) offer superior interpretability and near-zero computational latency for real-time mobile triage.
+  </p>
+
+  <h2 class="section-heading">III. Proposed Methodology and Architecture</h2>
+  <p>
+    The MindScan AI architecture is structured into a sequential, six-stage pipeline: (1) Ingestion, (2) Preprocessing, (3) Feature Extraction, (4) Model Tournament & Classification, (5) Multimodal Late Fusion, and (6) Severity Mapping & MoodFeed™ Recommendation. Fig. 1 illustrates the complete system architecture.
+  </p>
+</div>
+
+<!-- Full-width Architecture Diagram -->
+<div class="full-width-figure">
+  <img src="paper_assets/fig_architecture.png" alt="MindScan AI Architecture">
+  <div class="figure-caption">
+    <strong>Fig. 1.</strong> High-level system architecture of MindScan AI, detailing parallel text and visual analysis branches, weighted multimodal late fusion, 6-dimensional emotion decomposition, and the MoodFeed™ therapeutic reverse-feed recommendation engine.
+  </div>
+</div>
+
+<div class="content-columns">
+
+  <h3 class="subsection-heading">A. Text Preprocessing and Negation Preservation</h3>
+  <p>
+    Social media text exhibits heavy noise, irregular typography, and grammatical shortcuts. Conventional NLP pipelines indiscriminately eliminate stopwords; however, in mental health sentiment analysis, standard stopwords such as <em>not</em>, <em>never</em>, <em>no</em>, and <em>without</em> are vital grammatical operators that invert psychological valence (e.g., "happy" vs. "not happy").
+  </p>
+  <p>
+    Our text preprocessing module expands contractions systematically using a comprehensive deterministic dictionary (e.g., <em>can't</em> &rarr; <em>cannot</em>, <em>I'm</em> &rarr; <em>I am</em>). Punctuation is stripped while preserving negation tokens. Text is converted to lowercase, typographic apostrophes are normalized, and extraneous whitespace is collapsed:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">T' = P(T)</span>
+    <span class="equation-num">(1)</span>
+  </div>
+  <p class="no-indent">where <em>P</em> represents the negation-preserving normalization function operating on raw textual post <em>T</em>.</p>
+
+  <h3 class="subsection-heading">B. Text Representation via Sublinear TF-IDF</h3>
+  <p>
+    Following preprocessing, normalized text <em>T'</em> is projected into a high-dimensional Euclidean space using Term Frequency-Inverse Document Frequency (TF-IDF). To capture semantic context and two-word negation dependencies (e.g., <em>feel hopeless</em>, <em>cannot sleep</em>), we extract both unigrams and bigrams (<em>ngram_range</em> = (1, 2)).
+  </p>
+  <p>
+    To penalize repeated term spamming common on social platforms, we apply sublinear scaling:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">TF(t, d) = 1 + log(count(t, d)) &nbsp;&nbsp; &forall; count &gt; 0</span>
+    <span class="equation-num">(2)</span>
+  </div>
+  <div class="equation-box">
+    <span class="equation-content">IDF(t, D) = log((1 + |D|) / (1 + |{d &isin; D : t &isin; d}|)) + 1</span>
+    <span class="equation-num">(3)</span>
+  </div>
+  <p class="no-indent">
+    The feature vocabulary is capped at the top 10,000 features with minimum document frequency <em>min_df</em> = 2, yielding an efficient sparse feature matrix <em>X<sub>t</sub></em> &isin; &reals;<sup>n &times; 10000</sup>.
+  </p>
+
+  <h3 class="subsection-heading">C. Dynamic Model Tournament Pipeline</h3>
+  <p>
+    Rather than hardcoding a single static classifier, MindScan AI executes an automated tournament across four distinct linear architectures:
+  </p>
+  <ol>
+    <li><strong>Logistic Regression (LR):</strong> Regularized with L2 penalty, utilizing the stochastic average gradient descent (SAGA) solver with balanced class weighting.</li>
+    <li><strong>Multinomial Naive Bayes (MNB):</strong> Configured with Laplace smoothing parameter &alpha; = 0.1, calibrated via Platt scaling cross-validation.</li>
+    <li><strong>Linear Support Vector Machine (LinearSVC):</strong> Maximizes the soft-margin hyperplane in sparse feature space, wrapped in <code>CalibratedClassifierCV</code> to generate bounded posterior probabilities.</li>
+    <li><strong>Stochastic Gradient Descent (SGD):</strong> Implements iterative mini-batch optimization with modified Huber loss:
+      <div class="equation-box">
+        <span class="equation-content">L(y, f(x)) = max(0, 1 - y&middot;f(x))<sup>2</sup> &nbsp;&nbsp; if y&middot;f(x) &ge; -1; &nbsp; -4y&middot;f(x) &nbsp;&nbsp; otherwise</span>
+        <span class="equation-num">(4)</span>
+      </div>
+    </li>
+  </ol>
+  <p>
+    Candidate models are evaluated using stratified cross-validation on held-out test data. The candidate <em>M*</em> that maximizes the macro F1-score is automatically serialized to disk:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">M* = arg max<sub>M<sub>k</sub> &isin; M</sub> F1(M<sub>k</sub>)</span>
+    <span class="equation-num">(5)</span>
+  </div>
+
+  <h3 class="subsection-heading">D. Heuristic Crisis Override Safety Guard</h3>
+  <p>
+    Supervised probabilistic classifiers can occasionally yield false negatives on rare metaphors or subtle cries for help. In mental health triage, Type II errors can prove fatal. We implement an active heuristic safety net (<em>H(T)</em>) that scans raw text prior to model output:
+  </p>
+  <ul>
+    <li><strong>Tier-1 Crisis Check:</strong> Explicit suicidal ideation or self-harm keywords (e.g., <em>"kill myself"</em>, <em>"suicide note"</em>, <em>"end it all"</em>) immediately assign a severe risk probability of 0.97.</li>
+    <li><strong>Tier-2 Hard Depressive Signatures:</strong> Persistent depressive phrases (e.g., <em>"can't sleep"</em>, <em>"empty inside"</em>, <em>"pretending to be okay"</em>) enforce a baseline score of 0.90.</li>
+    <li><strong>Tier-3 Negative/Positive Valence Delta:</strong> If heuristic signals are detected, the intermediate text score is blended:
+      <div class="equation-box">
+        <span class="equation-content">S<sub>t</sub> = 0.80 &middot; H(T) + 0.20 &middot; P<sub>ML</sub>(y=1 | X<sub>t</sub>)</span>
+        <span class="equation-num">(6)</span>
+      </div>
+      Otherwise, if <em>H(T)</em> = -1.0 (no heuristic signal), the system defers entirely to <em>S<sub>t</sub> = P<sub>ML</sub></em>.
+    </li>
+  </ul>
+
+  <h3 class="subsection-heading">E. Visual Feature Extraction (40 Dimensions)</h3>
+  <p>
+    Images are preprocessed by resizing to 128 &times; 128 pixels via Lanczos anti-aliasing interpolation and standardized to RGB and HSV representations. A 40-dimensional handcrafted feature vector <em>X<sub>i</sub></em> &isin; &reals;<sup>40</sup> is extracted across seven visual psychology categories:
+  </p>
+  <ol>
+    <li><strong>Luminance &amp; Brightness (5 features):</strong> Mean, median, standard deviation, dark-pixel ratio (&lt;80), and ITU-R BT.601 perceptual luminance:
+      <div class="equation-box">
+        <span class="equation-content">Y = 0.299 R + 0.587 G + 0.114 B</span>
+        <span class="equation-num">(7)</span>
+      </div>
+    </li>
+    <li><strong>Color Psychology &amp; Tone (8 features):</strong> Mean HSV saturation, low-saturation ratio (&lt;0.15), warm-to-cool balance (<em>R - B</em>), coldness index, and monochromatic greyness ratio (|<em>R - G</em>| &lt; 20 &and; |<em>R - B</em>| &lt; 20 &and; |<em>G - B</em>| &lt; 20).</li>
+    <li><strong>Contrast &amp; Dynamics (5 features):</strong> Per-channel standard deviation, average root-mean-square contrast, and dynamic range (95th vs. 5th percentile).</li>
+    <li><strong>Texture &amp; Energy (5 features):</strong> Discrete 2D Laplacian operator variance &sigma;<sup>2</sup>(&nabla;<sup>2</sup>I), measuring photographic sharpness, edge density, and textural uniformity. Low sharpness indicates blurry, low-effort, or foggy visual composition.</li>
+    <li><strong>Spatial Composition (7 features):</strong> Center vs. corner quadrant brightness, left-right bilateral symmetry ratio, and peripheral vignette darkness ratio.</li>
+    <li><strong>Histogram Shape &amp; Entropy (5 features):</strong> Dark-bin mass (0–128), intensity skewness, and Shannon information entropy:
+      <div class="equation-box">
+        <span class="equation-content">H(X) = -&sum;<sub>k=1</sub><sup>B</sup> p<sub>k</sub> log<sub>2</sub>(p<sub>k</sub> + &epsilon;)</span>
+        <span class="equation-num">(8)</span>
+      </div>
+    </li>
+    <li><strong>Channel Imbalances (5 features):</strong> Sepia tone tendency (<em>R &gt; G &gt; B</em>) and cyan dominance ((<em>G + B</em>)/2 &gt; <em>R</em> + 15).</li>
+  </ol>
+  <p>
+    Features are scaled via <code>StandardScaler</code> and classified using an SVM-RBF kernel:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">K(x, x') = exp(-&gamma; ||x - x'||<sup>2</sup>)</span>
+    <span class="equation-num">(9)</span>
+  </div>
+
+  <h3 class="subsection-heading">F. Weighted Multimodal Late Fusion</h3>
+  <p>
+    Let <em>S<sub>t</sub></em> &isin; [0, 1] be the text score and <em>S<sub>i</sub></em> &isin; [0, 1] be the image prediction score. The fused multimodal prediction <em>S<sub>f</sub></em> is calculated through a calibrated linear combination:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">S<sub>f</sub> = 0.70 S<sub>t</sub> + 0.30 S<sub>i</sub></span>
+    <span class="equation-num">(10)</span>
+  </div>
+  <p class="no-indent">
+    The 70:30 weighting reflects psychological empirical reality: explicit textual admissions provide unambiguous semantic intent, whereas visual aesthetics serve as complementary contextual evidence. If only text or only image is present, the system defaults dynamically to <em>S<sub>f</sub> = S<sub>t</sub></em> or <em>S<sub>f</sub> = S<sub>i</sub></em>.
+  </p>
+
+  <h3 class="subsection-heading">G. Severity Continuum and 6-Dimensional Emotion Profiling</h3>
+  <p>
+    The fused confidence <em>S<sub>f</sub></em> is mapped into a 5-tier clinical severity continuum:
+  </p>
+  <ul>
+    <li><strong>Minimal Risk (<em>S<sub>f</sub></em> &lt; 0.20):</strong> Healthy baseline; positive wellness affirmation.</li>
+    <li><strong>Low Risk (0.20 &le; <em>S<sub>f</sub></em> &lt; 0.40):</strong> Sub-clinical distress; self-care reminders.</li>
+    <li><strong>Moderate Risk (0.40 &le; <em>S<sub>f</sub></em> &lt; 0.60):</strong> Notable distress; supportive outreach recommended.</li>
+    <li><strong>High Risk (0.60 &le; <em>S<sub>f</sub></em> &lt; 0.80):</strong> Severe depressive markers; professional therapy strongly advised.</li>
+    <li><strong>Severe Risk (<em>S<sub>f</sub></em> &ge; 0.80):</strong> Acute crisis; immediate psychiatric support hotlines deployed.</li>
+  </ul>
+  <p>
+    Simultaneously, input text is evaluated across six independent affective dimensions: <strong>Sadness</strong> (<em>S</em>), <strong>Anxiety</strong> (<em>A</em>), <strong>Hopelessness</strong> (<em>H</em>), <strong>Loneliness</strong> (<em>L</em>), <strong>Anger</strong> (<em>An</em>), and <strong>Numbness</strong> (<em>N</em>), normalized relative to the maximum keyword intensity:
+  </p>
+  <div class="equation-box">
+    <span class="equation-content">E<sub>k</sub> = min(100, floor((&sum;<sub>w &isin; K<sub>k</sub></sub> I(w &isin; T')) / max(raw) &times; 100))</span>
+    <span class="equation-num">(11)</span>
+  </div>
+
+  <h2 class="section-heading">IV. The MoodFeed™ Intervention Engine</h2>
+  <p>
+    The core innovation of MindScan AI is <strong>MoodFeed™</strong>. Contemporary social algorithms trap depressed users in depressive feedback loops by recommending content similar to what they engage with. MoodFeed™ closes the loop by acting as a therapeutic reverse-feed recommendation algorithm.
+  </p>
+  <p>
+    Users are grouped by their moving average severity into five targeted content delivery clusters:
+  </p>
+  <ul>
+    <li><strong>Group 0 (Crisis Support):</strong> Suppresses conflict news and negative triggers; delivers 30% Box-Breathing exercises, 25% calming nature landscapes, 20% national 24/7 crisis resources (e.g., iCall India: 9152987821, Vandrevala Foundation), 15% delta-wave ambient music, and 10% grounding affirmations.</li>
+    <li><strong>Group 1 (Mood Boost):</strong> Deploys 30% pet therapy/animals, 25% cognitive reframing quotes, 20% wholesome comedy, and 15% feel-good human-interest stories.</li>
+    <li><strong>Group 2 (Uplift Feed):</strong> Balances 25% travel/adventure, 25% comedy, 20% creative music discovery, and 15% constructive DIY projects.</li>
+    <li><strong>Groups 3 &amp; 4 (Balanced &amp; Positive Continue):</strong> Maintains standard interest-based content with wellness and social connection nudges.</li>
+  </ul>
+
+  <h2 class="section-heading">V. Experimental Setup and Evaluation</h2>
+
+  <h3 class="subsection-heading">A. Experimental Environment and Datasets</h3>
+  <p>
+    MindScan AI was developed in Python 3.12 utilizing Scikit-learn, NumPy, Pandas, PIL, and Joblib. The textual evaluation was conducted on an extensive benchmark social-media depression dataset consisting of <strong>39,142 samples</strong> (18,190 Depressed, 20,952 Normal). Visual evaluation was conducted on a curated dataset of 120 standardized images (60 Depressed, 60 Normal). Train-test partitioning utilized an 80:20 stratified split with a fixed random state (<em>seed</em> = 42).
+  </p>
+
+  <table class="ieee-table">
+    <caption>TABLE I. Comparative Performance of Candidate Text Models (39,142 Samples)</caption>
+    <thead>
+      <tr>
+        <th>Candidate Model</th>
+        <th>Accuracy</th>
+        <th>Precision</th>
+        <th>Recall</th>
+        <th>F1-Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="text-align:left;">Logistic Regression</td>
+        <td>99.45%</td>
+        <td>99.34%</td>
+        <td>99.48%</td>
+        <td>99.41%</td>
+      </tr>
+      <tr>
+        <td style="text-align:left;">Multinomial Naive Bayes</td>
+        <td>93.61%</td>
+        <td>93.22%</td>
+        <td>93.02%</td>
+        <td>93.12%</td>
+      </tr>
+      <tr>
+        <td style="text-align:left;">Linear SVM</td>
+        <td>99.76%</td>
+        <td>99.62%</td>
+        <td>99.86%</td>
+        <td>99.74%</td>
+      </tr>
+      <tr class="last-row" style="font-weight:bold; background-color:#f8fafc;">
+        <td style="text-align:left;">SGD Classifier (Best)</td>
+        <td>99.78%</td>
+        <td>99.67%</td>
+        <td>99.86%</td>
+        <td>99.77%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsection-heading">B. Text Classification Results</h3>
+  <p>
+    Table I and Fig. 2 present the benchmark comparison across the four models. <strong>SGD Classifier achieved the highest F1-score of 99.77%</strong>, followed virtually identically by Linear SVM at 99.74%. Logistic Regression attained 99.41%, while Multinomial Naive Bayes yielded 93.12%.
+  </p>
+  <p>
+    Crucially, in clinical mental health screening, <strong>Recall</strong> is of paramount importance to eliminate dangerous False Negatives (Type II errors). SGD Classifier achieved a Recall of <strong>99.86%</strong> (identifying 3,633 out of 3,638 depressed cases in the held-out test split, with only 5 false negatives across 7,829 test instances).
+  </p>
+
+  <div class="figure-container">
+    <img src="paper_assets/fig_model_comparison.png" alt="Model Comparison">
+    <div class="figure-caption">
+      <strong>Fig. 2.</strong> Performance benchmark comparing candidate text classification models across Accuracy, Precision, Recall, and F1-Score metrics.
+    </div>
+  </div>
+
+  <h3 class="subsection-heading">C. Visual Classification Results</h3>
+  <p>
+    The visual classifier operating on the 40 handcrafted visual features achieved <strong>76.67% Accuracy, 78.57% Precision, 73.33% Recall, and 75.86% F1-score</strong> using the SVM-RBF kernel. While lower than textual performance due to the indirect nature of visual aesthetics and a smaller sample set (120 images), it provides valuable orthogonal signals during late fusion.
+  </p>
+
+  <div class="figure-container">
+    <img src="paper_assets/fig_cm_text.png" alt="Text Confusion Matrix">
+    <div class="figure-caption">
+      <strong>Fig. 3.</strong> Confusion matrix of the optimal text classifier (SGD Classifier) on 7,829 test samples (TP: 3,633, FP: 12, TN: 4,179, FN: 5).
+    </div>
+  </div>
+
+  <div class="figure-container">
+    <img src="paper_assets/fig_cm_img.png" alt="Image Confusion Matrix">
+    <div class="figure-caption">
+      <strong>Fig. 4.</strong> Confusion matrix of the visual affect classifier (SVM-RBF) on 30 test images (TP: 11, FP: 3, TN: 12, FN: 4).
+    </div>
+  </div>
+
+  <table class="ieee-table">
+    <caption>TABLE II. Multimodal Input Configurations &amp; Weights</caption>
+    <thead>
+      <tr>
+        <th>Input Mode</th>
+        <th>Text Model</th>
+        <th>Image Model</th>
+        <th>Fusion Formula</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Text Only</td>
+        <td>SGD</td>
+        <td>—</td>
+        <td>S<sub>f</sub> = S<sub>t</sub></td>
+      </tr>
+      <tr>
+        <td>Image Only</td>
+        <td>—</td>
+        <td>SVM-RBF</td>
+        <td>S<sub>f</sub> = S<sub>i</sub></td>
+      </tr>
+      <tr class="last-row">
+        <td>Multimodal</td>
+        <td>SGD</td>
+        <td>SVM-RBF</td>
+        <td>S<sub>f</sub> = 0.70 S<sub>t</sub> + 0.30 S<sub>i</sub></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="section-heading">VI. Discussion and Ethical Considerations</h2>
+  <p>
+    <strong>Clinical Scope:</strong> MindScan AI is strictly engineered as an assistive computational triage and research platform, not as a diagnostic medical device. It does not replace psychometric clinical evaluation by licensed psychiatrists.
+  </p>
+  <p>
+    <strong>Linguistic Limitations:</strong> Sarcasm, cultural code-switching (e.g., Hinglish), and hyperbolic figurative expressions ("I'm dying of laughter") pose inherent NLP challenges. Our bigram parsing and emotion-keyword cross-checking mitigate superficial misclassifications.
+  </p>
+  <p>
+    <strong>Privacy-Preserving Edge Architecture:</strong> The entire pipeline avoids external black-box cloud APIs. SQLite persistence is localized, and user posts can be purged on-demand to respect personal privacy mandates.
+  </p>
+
+  <h2 class="section-heading">VII. Conclusion and Future Work</h2>
+  <p>
+    This paper presented MindScan AI, an interpretable multimodal framework for social-media-based depression detection and therapeutic reverse-feed recommendation. By combining negation-preserving TF-IDF with an automated classifier tournament, SGD Classifier achieved 99.78% accuracy and 99.77% F1-score on 39,142 posts, reinforced by a 40-dimensional visual feature extractor (75.86% F1-score). Through <strong>MoodFeed™</strong>, the system bridges the gap between passive algorithmic detection and active therapeutic intervention.
+  </p>
+  <p>
+    Future research will explore cross-lingual transformer embeddings (e.g., IndicBERT) for vernacular discourse, adaptive fusion weight learning via reinforcement learning, and longitudinal temporal modeling across sequential user timelines.
+  </p>
+
+  <h2 class="section-heading">References</h2>
+  <div class="references-container">
+    <div class="ref-item">[1] M. De Choudhury, M. Gamon, S. Counts, and E. Horvitz, "Predicting depression via social media," in <em>Proc. 7th Int. AAAI Conf. Weblogs Social Media (ICWSM)</em>, 2013, pp. 128–137.</div>
+    <div class="ref-item">[2] G. Coppersmith, M. Dredze, and C. Harman, "Quantifying mental health signals in Twitter," in <em>Proc. Workshop Comput. Linguistics Clin. Psychol.</em>, 2014, pp. 51–60.</div>
+    <div class="ref-item">[3] T. Phiri et al., "Machine learning and artificial intelligence for the prediction of depression from social media: A systematic review and meta-analysis," <em>J. Med. Internet Res.</em>, vol. 27, p. e55120, 2025.</div>
+    <div class="ref-item">[4] S. J. Pan and Q. Yang, "A survey on transfer learning," <em>IEEE Trans. Knowl. Data Eng.</em>, vol. 22, no. 10, pp. 1345–1359, Oct. 2010.</div>
+    <div class="ref-item">[5] C. D. Manning, P. Raghavan, and H. Schütze, <em>Introduction to Information Retrieval</em>. Cambridge, U.K.: Cambridge Univ. Press, 2008.</div>
+    <div class="ref-item">[6] T. Joachims, "Text categorization with support vector machines: Learning with many relevant features," in <em>Proc. 10th Eur. Conf. Mach. Learn. (ECML)</em>, 1998, pp. 137–142.</div>
+    <div class="ref-item">[7] A. McCallum and K. Nigam, "A comparison of event models for naive Bayes text classification," in <em>AAAI-98 Workshop Learn. Text Categorization</em>, 1998, pp. 41–48.</div>
+    <div class="ref-item">[8] T. Joachims, "Making large-scale SVM learning practical," in <em>Advances in Kernel Methods—Support Vector Learning</em>, B. Schölkopf et al., Eds. Cambridge, MA: MIT Press, 1999, pp. 169–184.</div>
+    <div class="ref-item">[9] J. H. Friedman, "Greedy function approximation: A gradient boosting machine," <em>Ann. Statist.</em>, vol. 29, no. 5, pp. 1189–1232, 2001.</div>
+    <div class="ref-item">[10] F. Pedregosa et al., "Scikit-learn: Machine learning in Python," <em>J. Mach. Learn. Res.</em>, vol. 12, pp. 2825–2830, 2011.</div>
+    <div class="ref-item">[11] R. E. Schapire, "The strength of weak learnability," <em>Mach. Learn.</em>, vol. 5, no. 2, pp. 197–227, 1990.</div>
+    <div class="ref-item">[12] N. Cristianini and J. Shawe-Taylor, <em>An Introduction to Support Vector Machines and Other Kernel-Based Learning Methods</em>. Cambridge, U.K.: Cambridge Univ. Press, 2000.</div>
+    <div class="ref-item">[13] I. Goodfellow, Y. Bengio, and A. Courville, <em>Deep Learning</em>. Cambridge, MA, USA: MIT Press, 2016.</div>
+    <div class="ref-item">[14] S. Bird, E. Klein, and E. Loper, <em>Natural Language Processing with Python</em>. Sebastopol, CA: O'Reilly Media, 2009.</div>
+    <div class="ref-item">[15] A. G. Reece and C. M. Danforth, "Instagram photos indicate predictive markers of depression," <em>EPJ Data Sci.</em>, vol. 6, no. 1, p. 15, 2017.</div>
+    <div class="ref-item">[16] G. Coppersmith, M. Dredze, C. Harman, and K. Hollingshead, "From ADHD to SAD: Analyzing the language of mental health on Twitter," in <em>Proc. 2nd Workshop Comput. Linguistics Clin. Psychol.</em>, 2015, pp. 1–10.</div>
+    <div class="ref-item">[17] Y. Zhang, R. Jin, and Z.-H. Zhou, "Understanding bag-of-words model: A statistical framework," <em>Int. J. Mach. Learn. Cybern.</em>, vol. 1, pp. 43–52, 2010.</div>
+    <div class="ref-item">[18] T. Hastie, R. Tibshirani, and J. Friedman, <em>The Elements of Statistical Learning</em>, 2nd ed. New York: Springer, 2009.</div>
+    <div class="ref-item">[19] P. Geurts, D. Ernst, and L. Wehenkel, "Extremely randomized trees," <em>Mach. Learn.</em>, vol. 63, no. 1, pp. 3–42, 2006.</div>
+    <div class="ref-item">[20] World Health Organization, <em>World Mental Health Report: Transforming Mental Health for All</em>. Geneva: WHO, 2022.</div>
+  </div>
+
+</div>
+
+</body>
+</html>

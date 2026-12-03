@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Model Evaluation — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Model Evaluation &amp; Benchmarks</h1>
+    <p class="page-subtitle">Comparative metrics and confusion matrices for the NLP tournament and 40-feature visual classifier.</p>
+  </div>
+  <a href="/" class="btn btn-secondary"><i class="fa-solid fa-sliders"></i> Train Models</a>
+</div>
+
+<div class="card mb-2">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-ranking-star"></i> Text Classifier Tournament</div>
+    <span class="badge badge-info" id="textDatasetBadge">Not trained</span>
+  </div>
+  <div id="textEvalWrap" class="text-sm text-muted">Loading evaluation data…</div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-eye"></i> Visual Affect Classifier (40 Features)</div>
+    <span class="badge badge-info" id="imgDatasetBadge">Not trained</span>
+  </div>
+  <div id="imgEvalWrap" class="text-sm text-muted">Loading image evaluation data…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadEvaluation() {
+    const res = await fetch('/evaluation/data');
+    const data = await res.json();
+    if (!data.success) return;
+
+    const textWrap = document.getElementById('textEvalWrap');
+    if (data.text && data.text.comparison) {
+      const ds = data.text.dataset || {};
+      const best = data.text.best_model;
+      document.getElementById('textDatasetBadge').textContent =
+        `${(ds.total || 0).toLocaleString()} samples (${(ds.depressed || 0).toLocaleString()} dep / ${(ds.normal || 0).toLocaleString()} norm)`;
+
+      const rows = Object.entries(data.text.comparison).map(([name, m]) => {
+        const isBest = name === best;
+        const cm = m.confusion || {};
+        return `
+          <tr style="${isBest ? 'background: var(--primary-soft);' : ''}">
+            <td><strong>${escapeHtml(name)}</strong> ${isBest ? '<span class="badge badge-success">Best</span>' : ''}</td>
+            <td>${((m.accuracy || 0) * 100).toFixed(2)}%</td>
+            <td>${((m.precision || 0) * 100).toFixed(2)}%</td>
+            <td>${((m.recall || 0) * 100).toFixed(2)}%</td>
+            <td><strong>${((m.f1 || 0) * 100).toFixed(2)}%</strong></td>
+            <td class="text-xs text-muted">TP:${cm.tp ?? '—'} FP:${cm.fp ?? '—'} TN:${cm.tn ?? '—'} FN:${cm.fn ?? '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      textWrap.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-Score</th>
+                <th>Confusion Matrix</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      textWrap.textContent = 'No text model evaluation data yet. Upload a CSV and train the model from the Analyze page.';
+    }
+
+    const imgWrap = document.getElementById('imgEvalWrap');
+    if (data.image) {
+      const im = data.image;
+      document.getElementById('imgDatasetBadge').textContent =
+        `${im.n_total || 0} images (${im.n_depressed || 0} dep / ${im.n_normal || 0} norm)`;
+
+      imgWrap.innerHTML = `
+        <div class="grid grid-4">
+          <div class="card" style="background: var(--bg-input); padding: 0.9rem;">
+            <div class="stat-label">Best Visual Model</div>
+            <div class="stat-value" style="font-size: 1.25rem;">${escapeHtml(im.best_model)}</div>
+            <div class="stat-sub">${im.n_features || 40} features</div>
+          </div>
+          <div class="card" style="background: var(--bg-input); padding: 0.9rem;">
+            <div class="stat-label">Accuracy / F1</div>
+            <div class="stat-value" style="font-size: 1.25rem;">${((im.accuracy || 0) * 100).toFixed(1)}% / ${((im.f1 || 0) * 100).toFixed(1)}%</div>
+            <div class="stat-sub">Precision: ${((im.precision || 0) * 100).toFixed(1)}% &bull; Recall: ${((im.recall || 0) * 100).toFixed(1)}%</div>
+          </div>
+          <div class="card" style="background: var(--bg-input); padding: 0.9rem;">
+            <div class="stat-label">Reliability Blend Weight</div>
+            <div class="stat-value" style="font-size: 1.25rem;">${((im.reliability || 0) * 100).toFixed(1)}%</div>
+            <div class="stat-sub">Balanced class recall geometric mean</div>
+          </div>
+          <div class="card" style="background: var(--bg-input); padding: 0.9rem;">
+            <div class="stat-label">Class Recall (Train)</div>
+            <div class="text-sm mt-1">Depressed: <strong>${((im.dep_recall_train || 0) * 100).toFixed(1)}%</strong></div>
+            <div class="text-sm">Normal: <strong>${((im.nrm_recall_train || 0) * 100).toFixed(1)}%</strong></div>
+          </div>
+        </div>
+      `;
+    } else {
+      imgWrap.textContent = 'No trained visual ML model yet (system uses the 9-factor psychophysical heuristic fallback). Add images to dataset_images/depressed and dataset_images/normal and train from the Analyze page.';
+    }
+  }
+
+  loadEvaluation();
+</script>
+{% endblock %}

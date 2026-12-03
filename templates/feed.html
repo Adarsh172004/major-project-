@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}MoodFeed Engine — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">MoodFeed&trade; Reverse-Feed Engine</h1>
+    <p class="page-subtitle">Breaks depressive doomscrolling loops by clustering users by moving-average risk and serving therapeutic counter-content.</p>
+  </div>
+  <div class="flex gap-1">
+    <span class="badge badge-info" id="totalUsersBadge">0 total users</span>
+    <a href="/users" class="btn btn-primary btn-sm"><i class="fa-solid fa-users"></i> Manage Users</a>
+  </div>
+</div>
+
+<div id="groupsGrid" class="grid grid-2">
+  <div class="card text-muted">Loading MoodFeed clusters…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadFeed() {
+    const res = await fetch('/feed/data');
+    const data = await res.json();
+    if (!data.success) return;
+
+    document.getElementById('totalUsersBadge').textContent = `${data.total_users || 0} total users`;
+    const grid = document.getElementById('groupsGrid');
+
+    grid.innerHTML = (data.groups || []).map(g => {
+      const mixHtml = (g.feed_mix || []).map(m => `
+        <div class="mb-1">
+          <div class="flex justify-between text-xs mb-1">
+            <span><i class="fa-solid ${escapeHtml(m.icon)}" style="color: ${m.color};"></i> ${escapeHtml(m.type)}</span>
+            <strong>${m.pct}%</strong>
+          </div>
+          <div class="progress-track" style="height: 6px;">
+            <div class="progress-fill" style="width: ${m.pct}%; background: ${m.color};"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const suppressHtml = (g.suppress || []).length
+        ? `<div class="mt-2"><div class="text-xs text-muted mb-1">Suppressed Triggers</div><div class="flex gap-1" style="flex-wrap: wrap;">${
+            g.suppress.map(s => `<span class="badge badge-danger">${escapeHtml(s)}</span>`).join('')
+          }</div></div>`
+        : '';
+
+      const hotlineHtml = g.hotline
+        ? `<div class="alert alert-danger mt-2" style="padding: 0.6rem 0.8rem;"><i class="fa-solid fa-phone"></i> <span><strong>Hotline:</strong> ${escapeHtml(g.hotline)}</span></div>`
+        : '';
+
+      const usersHtml = (g.users || []).length
+        ? g.users.map(u => `<span class="badge badge-muted">${escapeHtml(u.name)} (${u.post_count}p)</span>`).join('')
+        : '<span class="text-xs text-muted">No users currently in this cluster</span>';
+
+      return `
+        <div class="card" style="border-top: 3px solid ${g.color};">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid ${escapeHtml(g.icon)}" style="color: ${g.color};"></i>
+              <span>Group ${g.group_id}: ${escapeHtml(g.name)}</span>
+            </div>
+            <span class="badge" style="background: ${g.color}22; color: ${g.color}; border-color: ${g.color}55;">
+              ${g.user_count} user${g.user_count === 1 ? '' : 's'}
+            </span>
+          </div>
+          <p class="text-sm text-muted mb-2">${escapeHtml(g.desc)}</p>
+
+          ${mixHtml}
+          ${suppressHtml}
+          ${hotlineHtml}
+
+          <div class="mt-2 pt-1" style="border-top: 1px solid var(--border); padding-top: 0.75rem;">
+            <div class="flex justify-between items-center gap-1" style="flex-wrap: wrap;">
+              <div class="flex gap-1" style="flex-wrap: wrap;">${usersHtml}</div>
+              ${g.group_id >= 0 ? `<a href="/feed/simulate?group=${g.group_id}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-mobile-screen"></i> Simulate</a>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  loadFeed();
+</script>
+{% endblock %}

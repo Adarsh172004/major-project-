@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+{% block title %}Analyze — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Multimodal Depression Screening</h1>
+    <p class="page-subtitle">Analyze social media posts using negation-preserving NLP, 40-feature visual cues, and late fusion.</p>
+  </div>
+  <div class="flex gap-1" id="modelStatusBadges">
+    <span class="badge badge-muted" id="textModelBadge"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking text model…</span>
+    <span class="badge badge-muted" id="imgModelBadge"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking image model…</span>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <!-- Left: Prediction Form + Result -->
+  <div class="grid" style="align-content: start;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-sparkles"></i> Analyze Post (Text &amp; Image)</div>
+        <div class="flex gap-1" style="flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillSample('high')">High-Risk Sample</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillSample('masked')">Masked Sample</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillSample('positive')">Positive Sample</button>
+        </div>
+      </div>
+
+      <form id="predictForm">
+        <div class="mb-2">
+          <label for="postText">Social Media Post / Caption</label>
+          <textarea id="postText" name="text" placeholder="Paste or type a social media post, status update, or reflection…"></textarea>
+        </div>
+
+        <div class="mb-2">
+          <label>Optional Visual Post / Image (PNG, JPG, JPEG, WEBP)</label>
+          <div class="dropzone" id="imgDropzone">
+            <input type="file" id="imageInput" name="image" accept=".png,.jpg,.jpeg,.webp" class="hidden" />
+            <div id="imgPlaceholder">
+              <i class="fa-regular fa-image" style="font-size: 1.5rem; color: var(--primary);"></i>
+              <p class="text-sm mt-1">Click or drag &amp; drop an image here for multimodal 70/30 fusion</p>
+              <p class="text-xs text-muted">Extracts 40 visual cues (luminance, saturation, warmth, sharpness, entropy)</p>
+            </div>
+            <div id="imgPreviewWrap" class="hidden">
+              <img id="imgPreview" alt="Preview" style="max-height: 180px; border-radius: 10px; margin: 0 auto 0.6rem; display: block;" />
+              <div class="flex items-center justify-between gap-1" style="justify-content: center;">
+                <span class="text-xs text-muted" id="imgFileName"></span>
+                <button type="button" class="btn btn-danger btn-sm" id="clearImgBtn">
+                  <i class="fa-solid fa-xmark"></i> Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-1">
+          <button type="submit" class="btn btn-primary" id="analyzeBtn" style="flex: 1;">
+            <i class="fa-solid fa-brain"></i> Run Multimodal Analysis
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
+        </div>
+      </form>
+
+      <div id="predictError" class="alert alert-danger mt-2 hidden"></div>
+    </div>
+
+    <!-- Prediction Result -->
+    <div class="card hidden" id="resultCard">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-clipboard-check"></i> Screening Result</div>
+        <span class="badge" id="resultSeverityBadge"></span>
+      </div>
+
+      <div class="grid grid-3 mb-2">
+        <div class="card" style="padding: 0.9rem; background: var(--bg-input);">
+          <div class="stat-label">Classification</div>
+          <div class="stat-value" id="resPrediction" style="font-size: 1.35rem;">—</div>
+          <div class="stat-sub" id="resModeInfo">Text + Image Fusion</div>
+        </div>
+        <div class="card" style="padding: 0.9rem; background: var(--bg-input);">
+          <div class="stat-label">Fused Risk Score</div>
+          <div class="stat-value" id="resConfidence" style="font-size: 1.35rem;">—</div>
+          <div class="progress-track mt-1"><div class="progress-fill" id="resBar" style="width: 0%;"></div></div>
+        </div>
+        <div class="card" style="padding: 0.9rem; background: var(--bg-input);">
+          <div class="stat-label">Modality Breakdown</div>
+          <div class="text-sm mt-1">Text: <strong id="resTextScore">—</strong></div>
+          <div class="text-sm">Image: <strong id="resImageScore">—</strong></div>
+        </div>
+      </div>
+
+      <div class="alert alert-info mb-2" id="resAdviceBox">
+        <i class="fa-solid fa-circle-info" style="margin-top: 2px;"></i>
+        <div id="resAdvice"></div>
+      </div>
+
+      <div class="alert alert-danger mb-2 hidden" id="crisisBox">
+        <i class="fa-solid fa-phone-volume" style="margin-top: 2px;"></i>
+        <div>
+          <strong>Support Resources Available 24/7:</strong>
+          iCall India: <strong>9152987821</strong> &bull;
+          Vandrevala Foundation: <strong>1860-2662-345</strong> &bull;
+          KIRAN Mental Health: <strong>1800-599-0019</strong>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-sm mb-1" style="font-weight: 600;">6-Dimensional Emotion Breakdown</div>
+        <div id="emotionBars" class="grid grid-2" style="gap: 0.7rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Model Training Panels -->
+  <div class="grid" style="align-content: start;">
+    <!-- Text Model Training -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-database"></i> Text Model Tournament</div>
+        <a href="/evaluation" class="text-xs" style="color: var(--accent);">View Metrics &rarr;</a>
+      </div>
+      <p class="text-sm text-muted mb-2">
+        Upload a labeled CSV dataset (columns like <code>text</code>/<code>statement</code> and <code>label</code>/<code>is_depression</code>). Trains Logistic Regression, Naive Bayes, Linear SVM, and SGD Classifier and selects the best F1 model.
+      </p>
+
+      <div class="dropzone mb-2" id="csvDropzone">
+        <input type="file" id="csvInput" accept=".csv" class="hidden" />
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 1.4rem; color: var(--accent);"></i>
+        <p class="text-sm mt-1" id="csvLabel">Click or drop a CSV dataset here</p>
+      </div>
+
+      <div class="flex gap-1">
+        <button type="button" class="btn btn-secondary" id="uploadCsvBtn" style="flex: 1;">
+          <i class="fa-solid fa-upload"></i> Upload CSV
+        </button>
+        <button type="button" class="btn btn-primary" id="trainTextBtn" style="flex: 1;" disabled>
+          <i class="fa-solid fa-play"></i> Train Models
+        </button>
+      </div>
+
+      <div id="trainProgressWrap" class="mt-2 hidden">
+        <div class="flex justify-between text-xs text-muted mb-1">
+          <span id="trainStatusMsg">Starting…</span>
+          <span id="trainPct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="trainBar" style="width: 0%;"></div></div>
+      </div>
+
+      <div id="trainAlert" class="alert mt-2 hidden"></div>
+      <div id="activeTextSummary" class="mt-2 text-xs text-muted"></div>
+    </div>
+
+    <!-- Image Model Training -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa-solid fa-camera-retro"></i> Visual Affect Model (40 Features)</div>
+        <span class="badge badge-muted" id="imgDatasetCount">0 images</span>
+      </div>
+      <p class="text-sm text-muted mb-2">
+        Trains Gradient Boosting and calibrated SVM-RBF on images inside <code>dataset_images/depressed/</code> and <code>dataset_images/normal/</code>. Falls back to the 9-factor psychophysical heuristic when no ML model is trained.
+      </p>
+
+      <button type="button" class="btn btn-primary" id="trainImgBtn" style="width: 100%;">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Train Visual Model
+      </button>
+
+      <div id="imgTrainAlert" class="alert mt-2 hidden"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SAMPLES = {
+    high: "i feel so empty and tired of pretending everything is fine. cant sleep again, late night thoughts taking over.",
+    masked: "lol everyone thinks im doing great but i pretend fine, actually i am not okay at all.",
+    positive: "had an amazing day with friends, everything worked out fine and i am so grateful for life!"
+  };
+
+  function fillSample(key) {
+    document.getElementById('postText').value = SAMPLES[key] || '';
+  }
+
+  function resetForm() {
+    document.getElementById('postText').value = '';
+    clearImage();
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('predictError').classList.add('hidden');
+  }
+
+  // Image dropzone
+  const imgDropzone = document.getElementById('imgDropzone');
+  const imageInput = document.getElementById('imageInput');
+
+  imgDropzone.addEventListener('click', (e) => {
+    if (e.target.closest('#clearImgBtn')) return;
+    imageInput.click();
+  });
+  imgDropzone.addEventListener('dragover', (e) => { e.preventDefault(); imgDropzone.classList.add('dragover'); });
+  imgDropzone.addEventListener('dragleave', () => imgDropzone.classList.remove('dragover'));
+  imgDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    imgDropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      imageInput.files = e.dataTransfer.files;
+      showImagePreview(e.dataTransfer.files[0]);
+    }
+  });
+  imageInput.addEventListener('change', () => {
+    if (imageInput.files.length) showImagePreview(imageInput.files[0]);
+  });
+  document.getElementById('clearImgBtn').addEventListener('click', clearImage);
+
+  function showImagePreview(file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      document.getElementById('imgPreview').src = ev.target.result;
+      document.getElementById('imgFileName').textContent = file.name;
+      document.getElementById('imgPlaceholder').classList.add('hidden');
+      document.getElementById('imgPreviewWrap').classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    imageInput.value = '';
+    document.getElementById('imgPreview').src = '';
+    document.getElementById('imgPlaceholder').classList.remove('hidden');
+    document.getElementById('imgPreviewWrap').classList.add('hidden');
+  }
+
+  // Predict submit
+  document.getElementById('predictForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('predictError');
+    const btn = document.getElementById('analyzeBtn');
+    errEl.classList.add('hidden');
+
+    const text = document.getElementById('postText').value.trim();
+    const file = imageInput.files[0];
+    if (!text && !file) {
+      errEl.textContent = 'Please enter post text or upload an image.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('text', text);
+    if (file) fd.append('image', file);
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing…';
+
+    try {
+      const res = await fetch('/predict', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Prediction failed');
+      }
+      renderPrediction(data);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-brain"></i> Run Multimodal Analysis';
+    }
+  });
+
+  function renderPrediction(d) {
+    document.getElementById('resultCard').classList.remove('hidden');
+    const isDep = d.prediction === 'Depressed';
+    const predEl = document.getElementById('resPrediction');
+    predEl.textContent = d.prediction;
+    predEl.style.color = isDep ? 'var(--danger)' : 'var(--success)';
+
+    const pct = (d.confidence * 100).toFixed(1);
+    document.getElementById('resConfidence').textContent = pct + '%';
+    const bar = document.getElementById('resBar');
+    bar.style.width = pct + '%';
+    bar.style.background = d.severity?.color || 'var(--primary)';
+
+    document.getElementById('resTextScore').textContent = d.text_score !== null && d.text_score !== undefined
+      ? (d.text_score * 100).toFixed(1) + '%' : 'N/A';
+    document.getElementById('resImageScore').textContent = d.image_score !== null && d.image_score !== undefined
+      ? (d.image_score * 100).toFixed(1) + '%' : 'N/A';
+
+    const mode = (d.text_score !== null && d.image_score !== null) ? '70% Text + 30% Image Fusion'
+      : (d.text_score !== null ? 'Text Only' : 'Image Only');
+    document.getElementById('resModeInfo').textContent = mode;
+
+    const sevLabel = d.severity?.label || 'Unknown';
+    const sevBadge = document.getElementById('resultSeverityBadge');
+    sevBadge.className = 'badge ' + severityBadgeClass(sevLabel);
+    sevBadge.textContent = `${d.severity?.icon || ''} ${sevLabel}`;
+
+    document.getElementById('resAdvice').textContent = d.severity?.advice || '';
+    const crisisBox = document.getElementById('crisisBox');
+    if (sevLabel === 'Severe Risk' || sevLabel === 'High Risk') {
+      crisisBox.classList.remove('hidden');
+    } else {
+      crisisBox.classList.add('hidden');
+    }
+
+    const emotions = d.emotions || {};
+    const barsWrap = document.getElementById('emotionBars');
+    barsWrap.innerHTML = Object.entries(emotions).map(([k, v]) => `
+      <div style="background: var(--bg-input); padding: 0.65rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);">
+        <div class="flex justify-between text-xs mb-1">
+          <span>${escapeHtml(k)}</span>
+          <strong>${Number(v)}%</strong>
+        </div>
+        <div class="progress-track" style="height: 7px;">
+          <div class="progress-fill" style="width: ${Math.min(100, Number(v))}%;"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // CSV Upload & Text Training
+  let uploadedCsvPath = null;
+  const csvDropzone = document.getElementById('csvDropzone');
+  const csvInput = document.getElementById('csvInput');
+
+  csvDropzone.addEventListener('click', () => csvInput.click());
+  csvDropzone.addEventListener('dragover', (e) => { e.preventDefault(); csvDropzone.classList.add('dragover'); });
+  csvDropzone.addEventListener('dragleave', () => csvDropzone.classList.remove('dragover'));
+  csvDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    csvDropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      csvInput.files = e.dataTransfer.files;
+      document.getElementById('csvLabel').textContent = e.dataTransfer.files[0].name;
+    }
+  });
+  csvInput.addEventListener('change', () => {
+    if (csvInput.files.length) {
+      document.getElementById('csvLabel').textContent = csvInput.files[0].name;
+    }
+  });
+
+  document.getElementById('uploadCsvBtn').addEventListener('click', async () => {
+    const alertEl = document.getElementById('trainAlert');
+    alertEl.classList.add('hidden');
+    if (!csvInput.files.length) {
+      alertEl.className = 'alert alert-warning mt-2';
+      alertEl.textContent = 'Please select a CSV file first.';
+      alertEl.classList.remove('hidden');
+      return;
+    }
+    const fd = new FormData();
+    fd.append('file', csvInput.files[0]);
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      uploadedCsvPath = data.filepath;
+      document.getElementById('trainTextBtn').disabled = false;
+      alertEl.className = 'alert alert-success mt-2';
+      alertEl.textContent = data.message;
+    } else {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = data.message || 'Upload failed.';
+    }
+    alertEl.classList.remove('hidden');
+  });
+
+  let textPollTimer = null;
+  document.getElementById('trainTextBtn').addEventListener('click', async () => {
+    if (!uploadedCsvPath) return;
+    const res = await fetch('/train', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filepath: uploadedCsvPath })
+    });
+    const data = await res.json();
+    const alertEl = document.getElementById('trainAlert');
+    if (!data.success) {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = data.message;
+      alertEl.classList.remove('hidden');
+      return;
+    }
+    document.getElementById('trainProgressWrap').classList.remove('hidden');
+    document.getElementById('trainTextBtn').disabled = true;
+    textPollTimer = setInterval(pollTextTrain, 1200);
+  });
+
+  async function pollTextTrain() {
+    const res = await fetch('/train/status');
+    const st = await res.json();
+    document.getElementById('trainStatusMsg').textContent = st.message || st.status;
+    document.getElementById('trainPct').textContent = (st.progress || 0) + '%';
+    document.getElementById('trainBar').style.width = (st.progress || 0) + '%';
+
+    if (st.status === 'done' || st.status === 'error') {
+      clearInterval(textPollTimer);
+      document.getElementById('trainTextBtn').disabled = false;
+      const alertEl = document.getElementById('trainAlert');
+      alertEl.className = 'alert mt-2 ' + (st.status === 'done' ? 'alert-success' : 'alert-danger');
+      alertEl.textContent = st.message;
+      alertEl.classList.remove('hidden');
+      loadModelStatus();
+    }
+  }
+
+  // Image training
+  let imgPollTimer = null;
+  document.getElementById('trainImgBtn').addEventListener('click', async () => {
+    const alertEl = document.getElementById('imgTrainAlert');
+    alertEl.classList.add('hidden');
+    const res = await fetch('/image/train', { method: 'POST' });
+    const data = await res.json();
+    if (!data.success) {
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = data.message;
+      alertEl.classList.remove('hidden');
+      return;
+    }
+    alertEl.className = 'alert alert-info mt-2';
+    alertEl.textContent = data.message;
+    alertEl.classList.remove('hidden');
+    document.getElementById('trainImgBtn').disabled = true;
+    imgPollTimer = setInterval(pollImgTrain, 1500);
+  });
+
+  async function pollImgTrain() {
+    const res = await fetch('/image/train/status');
+    const st = await res.json();
+    const alertEl = document.getElementById('imgTrainAlert');
+    if (st.status === 'done') {
+      clearInterval(imgPollTimer);
+      document.getElementById('trainImgBtn').disabled = false;
+      alertEl.className = 'alert alert-success mt-2';
+      const accTxt = st.accuracy !== null ? `Accuracy: ${(st.accuracy * 100).toFixed(1)}%` : '';
+      const f1Txt = st.f1 !== null ? `F1: ${(st.f1 * 100).toFixed(1)}%` : '';
+      alertEl.textContent = `Visual model trained (${st.best_model}). ${accTxt} ${f1Txt}`;
+      alertEl.classList.remove('hidden');
+      loadModelStatus();
+    } else if (st.status === 'error') {
+      clearInterval(imgPollTimer);
+      document.getElementById('trainImgBtn').disabled = false;
+      alertEl.className = 'alert alert-danger mt-2';
+      alertEl.textContent = st.message || 'Image training failed.';
+      alertEl.classList.remove('hidden');
+    }
+  }
+
+  async function loadModelStatus() {
+    try {
+      const res = await fetch('/model/comparison');
+      const tb = document.getElementById('textModelBadge');
+      if (res.ok) {
+        const j = await res.json();
+        const bm = j.data?.best_model || 'Trained';
+        const f1 = j.data?.comparison?.[bm]?.f1;
+        tb.className = 'badge badge-success';
+        tb.innerHTML = `<i class="fa-solid fa-check"></i> Text: ${escapeHtml(bm)}${f1 ? ' (F1 ' + (f1 * 100).toFixed(1) + '%)' : ''}`;
+        document.getElementById('activeTextSummary').textContent =
+          `Active model: ${bm} trained on ${(j.data?.dataset?.total || 0).toLocaleString()} samples.`;
+      } else {
+        tb.className = 'badge badge-warning';
+        tb.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Text model not trained';
+      }
+    } catch {}
+
+    try {
+      const res = await fetch('/image/train/status');
+      const st = await res.json();
+      const ib = document.getElementById('imgModelBadge');
+      const ds = st.dataset_info || { depressed: 0, normal: 0, total: 0 };
+      document.getElementById('imgDatasetCount').textContent = `${ds.total} images (${ds.depressed} dep / ${ds.normal} norm)`;
+      if (st.model_exists) {
+        ib.className = 'badge badge-success';
+        ib.innerHTML = '<i class="fa-solid fa-check"></i> Visual ML + Heuristic active';
+      } else {
+        ib.className = 'badge badge-info';
+        ib.innerHTML = '<i class="fa-solid fa-eye"></i> Visual Heuristic active';
+      }
+    } catch {}
+  }
+
+  loadModelStatus();
+</script>
+{% endblock %}

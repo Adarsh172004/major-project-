@@ -1,0 +1,58 @@
+{
+  "comparison": {
+    "Logistic Regression": {
+      "accuracy": 0.9339,
+      "precision": 0.9759,
+      "recall": 0.9268,
+      "f1": 0.9507,
+      "confusion": {
+        "tp": 5106,
+        "fp": 126,
+        "tn": 2365,
+        "fn": 403
+      }
+    },
+    "Naive Bayes": {
+      "accuracy": 0.9106,
+      "precision": 0.9211,
+      "recall": 0.9517,
+      "f1": 0.9362,
+      "confusion": {
+        "tp": 5243,
+        "fp": 449,
+        "tn": 2042,
+        "fn": 266
+      }
+    },
+    "Linear SVM": {
+      "accuracy": 0.9514,
+      "precision": 0.9658,
+      "recall": 0.9635,
+      "f1": 0.9647,
+      "confusion": {
+        "tp": 5308,
+        "fp": 188,
+        "tn": 2303,
+        "fn": 201
+      }
+    },
+    "SGD Classifier": {
+      "accuracy": 0.9399,
+      "precision": 0.9781,
+      "recall": 0.9336,
+      "f1": 0.9553,
+      "confusion": {
+        "tp": 5143,
+        "fp": 115,
+        "tn": 2376,
+        "fn": 366
+      }
+    }
+  },
+  "best_model": "Linear SVM",
+  "dataset": {
+    "total": 40000,
+    "depressed": 27544,
+    "normal": 12456
+  }
+}

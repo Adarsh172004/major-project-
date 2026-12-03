@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}History — MindScan AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Prediction History</h1>
+    <p class="page-subtitle">Recent multimodal and text screening records (showing up to 200 latest entries).</p>
+  </div>
+  <button type="button" class="btn btn-danger" id="clearAllBtn">
+    <i class="fa-solid fa-trash-can"></i> Clear All History
+  </button>
+</div>
+
+<div class="card mb-2">
+  <div class="grid grid-3" style="gap: 0.85rem;">
+    <div>
+      <label for="searchInput">Search Post Text</label>
+      <input type="search" id="searchInput" placeholder="Filter by keyword…" />
+    </div>
+    <div>
+      <label for="predFilter">Classification</label>
+      <select id="predFilter">
+        <option value="all">All</option>
+        <option value="Depressed">Depressed</option>
+        <option value="Not Depressed">Not Depressed</option>
+      </select>
+    </div>
+    <div>
+      <label for="sevFilter">Severity Level</label>
+      <select id="sevFilter">
+        <option value="all">All Severities</option>
+        <option value="Severe Risk">Severe Risk</option>
+        <option value="High Risk">High Risk</option>
+        <option value="Moderate Risk">Moderate Risk</option>
+        <option value="Low Risk">Low Risk</option>
+        <option value="Minimal Risk">Minimal Risk</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title"><i class="fa-solid fa-list"></i> Screening Records</div>
+    <span class="badge badge-info" id="countBadge">0 records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Post Snippet</th>
+          <th>Prediction</th>
+          <th>Score</th>
+          <th>Severity</th>
+          <th>Mode</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr><td colspan="8" class="text-muted">Loading history…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let allPredictions = [];
+
+  async function loadHistory() {
+    const res = await fetch('/history/data');
+    const data = await res.json();
+    if (!data.success) return;
+    allPredictions = data.predictions || [];
+    renderTable();
+  }
+
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const pf = document.getElementById('predFilter').value;
+    const sf = document.getElementById('sevFilter').value;
+
+    const filtered = allPredictions.filter(p => {
+      if (pf !== 'all' && p.prediction !== pf) return false;
+      if (sf !== 'all' && p.severity !== sf) return false;
+      if (q && !(p.text_snippet || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('countBadge').textContent = `${filtered.length} records`;
+    const tbody = document.getElementById('historyBody');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-muted">No matching prediction records found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(p => {
+      const isDep = p.prediction === 'Depressed';
+      const conf = ((Number(p.confidence) || 0) * 100).toFixed(1) + '%';
+      return `
+        <tr>
+          <td class="text-muted">${p.id}</td>
+          <td style="max-width: 380px;">${escapeHtml(p.text_snippet || '(Image only)')}</td>
+          <td>
+            <span class="badge ${isDep ? 'badge-danger' : 'badge-success'}">${escapeHtml(p.prediction)}</span>
+          </td>
+          <td><strong>${conf}</strong></td>
+          <td><span class="badge ${severityBadgeClass(p.severity)}">${escapeHtml(p.severity)}</span></td>
+          <td>${p.has_image ? '<span class="badge badge-info">Multimodal</span>' : '<span class="badge badge-muted">Text</span>'}</td>
+          <td class="text-xs text-muted">${escapeHtml(p.timestamp)}</td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteItem(${p.id})">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function deleteItem(id) {
+    const res = await fetch(`/history/delete/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      allPredictions = allPredictions.filter(p => p.id !== id);
+      renderTable();
+    }
+  }
+
+  document.getElementById('clearAllBtn').addEventListener('click', async () => {
+    if (!confirm('Delete ALL prediction history records? This cannot be undone.')) return;
+    const res = await fetch('/history/clear', { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      allPredictions = [];
+      renderTable();
+    }
+  });
+
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('predFilter').addEventListener('change', renderTable);
+  document.getElementById('sevFilter').addEventListener('change', renderTable);
+
+  loadHistory();
+</script>
+{% endblock %}
